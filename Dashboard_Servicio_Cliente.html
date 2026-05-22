@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard – Servicio al Cliente | Dusakawi EPS</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --pbi-bg: #F3F2F1;
+    --pbi-panel: #FFFFFF;
+    --pbi-accent: #0078D4;
+    --pbi-accent2: #00B0F0;
+    --pbi-accent3: #FFB900;
+    --pbi-accent4: #D83B01;
+    --pbi-accent5: #107C10;
+    --pbi-text: #201F1E;
+    --pbi-subtext: #605E5C;
+    --pbi-border: #E1DFDD;
+    --tab-active: #0078D4;
+    --tab-inactive: #EDEBE9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--pbi-bg); color: var(--pbi-text); min-height: 100vh; }
+
+  /* ── Header ── */
+  .header {
+    background: #1B1A19;
+    color: #fff;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+  .header-logo { font-size: 20px; font-weight: 700; color: var(--pbi-accent2); letter-spacing: -.5px; }
+  .header-title { font-size: 14px; color: #ccc; }
+  .header-badge {
+    margin-left: auto;
+    background: var(--pbi-accent);
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 600;
+  }
+  .header-date { font-size: 11px; color: #999; }
+
+  /* ── Tab bar ── */
+  .tabbar {
+    background: #2D2C2B;
+    display: flex;
+    padding: 0 16px;
+    gap: 2px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 10px 22px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: #aaa;
+    white-space: nowrap;
+    transition: all .2s;
+  }
+  .tab-btn:hover { color: #fff; background: rgba(255,255,255,.05); }
+  .tab-btn.active { color: #fff; border-bottom-color: var(--pbi-accent2); background: rgba(255,255,255,.08); }
+
+  /* ── Page container ── */
+  .page { display: none; padding: 20px 24px 32px; animation: fadeIn .25s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Page title ── */
+  .page-header { margin-bottom: 18px; }
+  .page-header h2 { font-size: 20px; font-weight: 700; color: var(--pbi-text); }
+  .page-header p { font-size: 13px; color: var(--pbi-subtext); margin-top: 2px; }
+
+  /* ── KPI Cards ── */
+  .kpi-row { display: grid; gap: 14px; margin-bottom: 20px; }
+  .kpi-row.cols-5 { grid-template-columns: repeat(5, 1fr); }
+  .kpi-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .kpi-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .kpi-card {
+    background: var(--pbi-panel);
+    border-radius: 6px;
+    padding: 16px 20px;
+    border-left: 4px solid var(--pbi-accent);
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .kpi-card.green { border-left-color: var(--pbi-accent5); }
+  .kpi-card.orange { border-left-color: var(--pbi-accent3); }
+  .kpi-card.red { border-left-color: var(--pbi-accent4); }
+  .kpi-card.teal { border-left-color: #008272; }
+  .kpi-label { font-size: 11px; font-weight: 600; color: var(--pbi-subtext); text-transform: uppercase; letter-spacing: .5px; }
+  .kpi-value { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .kpi-sub { font-size: 12px; color: var(--pbi-subtext); }
+
+  /* ── Chart grid ── */
+  .chart-grid { display: grid; gap: 14px; }
+  .chart-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .chart-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-grid.cols-2-1 { grid-template-columns: 2fr 1fr; }
+  .chart-grid.cols-1-2 { grid-template-columns: 1fr 2fr; }
+
+  /* ── Chart card ── */
+  .chart-card {
+    background: var(--pbi-panel);
+    border-radius: 6px;
+    padding: 18px 20px 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    border: 1px solid var(--pbi-border);
+  }
+  .chart-card h3 { font-size: 13px; font-weight: 700; margin-bottom: 14px; color: var(--pbi-text); display: flex; align-items: center; gap: 6px; }
+  .chart-card h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pbi-accent); display: inline-block; }
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { max-height: 260px; }
+
+  /* ── Data table ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+  .data-table th { background: var(--pbi-accent); color: #fff; padding: 8px 12px; text-align: left; font-weight: 600; font-size: 11px; }
+  .data-table td { padding: 7px 12px; border-bottom: 1px solid var(--pbi-border); }
+  .data-table tr:hover td { background: #F0F8FF; }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ── Badge ── */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .badge.green { background: #DFF6DD; color: #107C10; }
+  .badge.red { background: #FDE7E9; color: #A4262C; }
+  .badge.orange { background: #FFF4CE; color: #7A4F00; }
+  .badge.blue { background: #EFF6FC; color: #0078D4; }
+  .badge.gray { background: #F3F2F1; color: #605E5C; }
+
+  /* ── Progress bar ── */
+  .prog-bar { background: #E1DFDD; border-radius: 4px; height: 8px; overflow: hidden; }
+  .prog-bar-fill { height: 100%; border-radius: 4px; background: var(--pbi-accent); }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--pbi-border); margin: 18px 0; }
+
+  /* ── Responsive ── */
+  @media(max-width:1100px) {
+    .kpi-row.cols-5 { grid-template-columns: repeat(3, 1fr); }
+    .chart-grid.cols-2, .chart-grid.cols-3, .chart-grid.cols-2-1, .chart-grid.cols-1-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-logo">⬛ Dusakawi EPS</div>
+  <div class="header-title">Dashboard · Gestión de Servicio al Cliente</div>
+  <div class="header-date">Datos: 2023–2025 · 50 registros por módulo</div>
+  <div class="header-badge">BD_Servicio_Cliente.xlsx</div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tabbar">
+  <button class="tab-btn active" onclick="showPage('pqrs', this)">📋 Registro PQRS</button>
+  <button class="tab-btn" onclick="showPage('satisfaccion', this)">⭐ Satisfacción Cliente</button>
+  <button class="tab-btn" onclick="showPage('canales', this)">📡 Canales y Tiempos</button>
+  <button class="tab-btn" onclick="showPage('resumen', this)">📊 Resumen Ejecutivo</button>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     PÁGINA 1 — REGISTRO PQRS
+     ════════════════════════════════════════════════ -->
+<div class="page active" id="page-pqrs">
+  <div class="page-header">
+    <h2>📋 Sistema de Gestión de PQRS — Servicio al Cliente</h2>
+    <p>Peticiones · Quejas · Reclamos · Sugerencias · Felicitaciones · 50 registros (2023–2025)</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row cols-5">
+    <div class="kpi-card">
+      <div class="kpi-label">Total PQRS</div>
+      <div class="kpi-value" style="color:#0078D4">50</div>
+      <div class="kpi-sub">Registros totales</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Reclamos</div>
+      <div class="kpi-value" style="color:#D83B01">13</div>
+      <div class="kpi-sub">26% del total</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">T. Resp. Promedio</div>
+      <div class="kpi-value" style="color:#7A4F00">46.3h</div>
+      <div class="kpi-sub">Horas de atención</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Calificación Prom.</div>
+      <div class="kpi-value" style="color:#7A4F00">2.90</div>
+      <div class="kpi-sub">Escala 1–5</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Sin Resolver</div>
+      <div class="kpi-value" style="color:#D83B01">28</div>
+      <div class="kpi-sub">Pendiente + En gestión</div>
+    </div>
+  </div>
+
+  <!-- Row 1: Tipo + Estado -->
+  <div class="chart-grid cols-2" style="margin-bottom:14px">
+    <div class="chart-card">
+      <h3><span class="dot"></span>Distribución por Tipo de PQRS</h3>
+      <div class="chart-wrap"><canvas id="chartTipoPQRS"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#D83B01"></span>Estado Actual de las PQRS</h3>
+      <div class="chart-wrap"><canvas id="chartEstadoPQRS"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 2: Canal + Prioridad -->
+  <div class="chart-grid cols-2" style="margin-bottom:14px">
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#FFB900"></span>PQRS por Canal de Atención</h3>
+      <div class="chart-wrap"><canvas id="chartCanalPQRS"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#107C10"></span>Distribución por Prioridad</h3>
+      <div class="chart-wrap"><canvas id="chartPrioridadPQRS"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 3: Categoría + Ciudad + Agentes -->
+  <div class="chart-grid cols-3">
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#8764B8"></span>Por Categoría</h3>
+      <div class="chart-wrap"><canvas id="chartCategoriaPQRS"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#D83B01"></span>Por Ciudad</h3>
+      <div class="chart-wrap"><canvas id="chartCiudadPQRS"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#008272"></span>Carga por Agente</h3>
+      <div class="chart-wrap"><canvas id="chartAgentePQRS"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     PÁGINA 2 — SATISFACCIÓN CLIENTE
+     ════════════════════════════════════════════════ -->
+<div class="page" id="page-satisfaccion">
+  <div class="page-header">
+    <h2>⭐ Encuestas de Satisfacción al Cliente</h2>
+    <p>NPS · CSAT · Niveles de satisfacción · 50 registros</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row cols-4">
+    <div class="kpi-card green">
+      <div class="kpi-label">Calificación Promedio</div>
+      <div class="kpi-value" style="color:#107C10">3.24 / 5</div>
+      <div class="kpi-sub">CSAT score</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">NPS Promedio</div>
+      <div class="kpi-value" style="color:#7A4F00">4.74 / 10</div>
+      <div class="kpi-sub">Net Promoter Score</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Resolvió Problema</div>
+      <div class="kpi-value" style="color:#107C10">70%</div>
+      <div class="kpi-sub">35 de 50 clientes</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Volvería a Contactar</div>
+      <div class="kpi-value" style="color:#107C10">76%</div>
+      <div class="kpi-sub">38 de 50 clientes</div>
+    </div>
+  </div>
+
+  <!-- Row 1 -->
+  <div class="chart-grid cols-2-1" style="margin-bottom:14px">
+    <div class="chart-card">
+      <h3><span class="dot"></span>Nivel de Satisfacción del Cliente</h3>
+      <div class="chart-wrap"><canvas id="chartNivelSat"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#FFB900"></span>¿Resolvió su problema?</h3>
+      <div class="chart-wrap"><canvas id="chartResolvio"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 2 -->
+  <div class="chart-grid cols-2" style="margin-bottom:14px">
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#107C10"></span>Canal de Contacto en Encuesta</h3>
+      <div class="chart-wrap"><canvas id="chartCanalSat"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#D83B01"></span>¿Volvería a Contactar?</h3>
+      <div class="chart-wrap"><canvas id="chartVolveria"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Tabla resumen -->
+  <div class="chart-card">
+    <h3><span class="dot" style="background:#0078D4"></span>Resumen de Métricas por Nivel de Satisfacción</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>Nivel de Satisfacción</th><th>Cantidad</th><th>% del Total</th><th>Participación</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Muy Satisfecho</td>
+          <td><strong>10</strong></td>
+          <td>20%</td>
+          <td><div class="prog-bar"><div class="prog-bar-fill" style="width:20%;background:#107C10"></div></div></td>
+        </tr>
+        <tr>
+          <td>Satisfecho</td>
+          <td><strong>17</strong></td>
+          <td>34%</td>
+          <td><div class="prog-bar"><div class="prog-bar-fill" style="width:34%;background:#107C10"></div></div></td>
+        </tr>
+        <tr>
+          <td>Regular</td>
+          <td><strong>6</strong></td>
+          <td>12%</td>
+          <td><div class="prog-bar"><div class="prog-bar-fill" style="width:12%;background:#FFB900"></div></div></td>
+        </tr>
+        <tr>
+          <td>Insatisfecho</td>
+          <td><strong>9</strong></td>
+          <td>18%</td>
+          <td><div class="prog-bar"><div class="prog-bar-fill" style="width:18%;background:#D83B01"></div></div></td>
+        </tr>
+        <tr>
+          <td>Muy Insatisfecho</td>
+          <td><strong>8</strong></td>
+          <td>16%</td>
+          <td><div class="prog-bar"><div class="prog-bar-fill" style="width:16%;background:#A4262C"></div></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     PÁGINA 3 — CANALES Y TIEMPOS
+     ════════════════════════════════════════════════ -->
+<div class="page" id="page-canales">
+  <div class="page-header">
+    <h2>📡 Gestión por Canal de Atención y Tiempos de Respuesta</h2>
+    <p>Interacciones · SLA · Tiempos de espera y atención · 50 registros</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row cols-5">
+    <div class="kpi-card green">
+      <div class="kpi-label">SLA Cumplido</div>
+      <div class="kpi-value" style="color:#107C10">100%</div>
+      <div class="kpi-sub">50 de 50 interacciones</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">T. Espera Promedio</div>
+      <div class="kpi-value" style="color:#0078D4">15.0 min</div>
+      <div class="kpi-sub">Antes de ser atendido</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">T. Atención Promedio</div>
+      <div class="kpi-value" style="color:#0078D4">25.1 min</div>
+      <div class="kpi-sub">Duración de la interacción</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">T. Total Promedio</div>
+      <div class="kpi-value" style="color:#7A4F00">40.1 min</div>
+      <div class="kpi-sub">Espera + Atención</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Cierre Satisfactorio</div>
+      <div class="kpi-value" style="color:#107C10">13</div>
+      <div class="kpi-sub">26% de las interacciones</div>
+    </div>
+  </div>
+
+  <!-- Row 1 -->
+  <div class="chart-grid cols-2" style="margin-bottom:14px">
+    <div class="chart-card">
+      <h3><span class="dot"></span>Interacciones por Canal</h3>
+      <div class="chart-wrap"><canvas id="chartCanalInt"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#D83B01"></span>Resultado de la Interacción</h3>
+      <div class="chart-wrap"><canvas id="chartResultado"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 2 -->
+  <div class="chart-grid cols-2" style="margin-bottom:14px">
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#FFB900"></span>Motivo de Contacto</h3>
+      <div class="chart-wrap"><canvas id="chartMotivo"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#107C10"></span>Comparativa de Tiempos (min)</h3>
+      <div class="chart-wrap"><canvas id="chartTiempos"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Tabla tiempos por canal -->
+  <div class="chart-card">
+    <h3><span class="dot" style="background:#0078D4"></span>Indicadores de Tiempo por Canal</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>Canal</th><th>Interacciones</th><th>% del Total</th><th>SLA Cumplido</th><th>Resultado frecuente</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Chat en línea</td><td><strong>12</strong></td><td>24%</td><td><span class="badge green">100%</span></td><td>Cierre satisfactorio / Info suministrada</td></tr>
+        <tr><td>Telefónico</td><td><strong>10</strong></td><td>20%</td><td><span class="badge green">100%</span></td><td>Cierre satisfactorio</td></tr>
+        <tr><td>Correo electrónico</td><td><strong>8</strong></td><td>16%</td><td><span class="badge green">100%</span></td><td>Escalado a área</td></tr>
+        <tr><td>WhatsApp</td><td><strong>9</strong></td><td>18%</td><td><span class="badge green">100%</span></td><td>Requiere seguimiento</td></tr>
+        <tr><td>App móvil</td><td><strong>6</strong></td><td>12%</td><td><span class="badge green">100%</span></td><td>Información suministrada</td></tr>
+        <tr><td>Presencial</td><td><strong>5</strong></td><td>10%</td><td><span class="badge green">100%</span></td><td>Solucionado</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     PÁGINA 4 — RESUMEN EJECUTIVO
+     ════════════════════════════════════════════════ -->
+<div class="page" id="page-resumen">
+  <div class="page-header">
+    <h2>📊 Resumen Ejecutivo — Servicio al Cliente</h2>
+    <p>KPIs consolidados · Hallazgos clave · Recomendaciones estratégicas</p>
+  </div>
+
+  <!-- KPIs consolidados -->
+  <div class="kpi-row cols-4" style="margin-bottom:14px">
+    <div class="kpi-card">
+      <div class="kpi-label">Total PQRS</div>
+      <div class="kpi-value" style="color:#0078D4">50</div>
+      <div class="kpi-sub">Módulo Registro PQRS</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">T. Resp. PQRS</div>
+      <div class="kpi-value" style="color:#7A4F00">46.3h</div>
+      <div class="kpi-sub">Promedio de respuesta</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">CSAT Score</div>
+      <div class="kpi-value" style="color:#7A4F00">3.24 / 5</div>
+      <div class="kpi-sub">Satisfacción general</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">SLA Global</div>
+      <div class="kpi-value" style="color:#107C10">100%</div>
+      <div class="kpi-sub">Canales y tiempos</div>
+    </div>
+  </div>
+
+  <div class="kpi-row cols-4" style="margin-bottom:20px">
+    <div class="kpi-card red">
+      <div class="kpi-label">PQRS Sin Cerrar</div>
+      <div class="kpi-value" style="color:#D83B01">56%</div>
+      <div class="kpi-sub">28 pendiente/en gestión</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Problema Resuelto</div>
+      <div class="kpi-value" style="color:#107C10">70%</div>
+      <div class="kpi-sub">35 de 50 encuestados</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Fidelización</div>
+      <div class="kpi-value" style="color:#107C10">76%</div>
+      <div class="kpi-sub">Volvería a contactar</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">NPS Promedio</div>
+      <div class="kpi-value" style="color:#7A4F00">4.74</div>
+      <div class="kpi-sub">Escala 0–10</div>
+    </div>
+  </div>
+
+  <!-- Gráficas resumen -->
+  <div class="chart-grid cols-3" style="margin-bottom:14px">
+    <div class="chart-card">
+      <h3><span class="dot"></span>PQRS: Tipos vs Estado</h3>
+      <div class="chart-wrap"><canvas id="chartResumenTipo"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#FFB900"></span>Satisfacción Global</h3>
+      <div class="chart-wrap"><canvas id="chartResumenSat"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#107C10"></span>Canales más Usados</h3>
+      <div class="chart-wrap"><canvas id="chartResumenCanal"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Hallazgos -->
+  <div class="chart-grid cols-2">
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#D83B01"></span>⚠️ Hallazgos y Alertas</h3>
+      <table class="data-table">
+        <thead><tr><th>Indicador</th><th>Valor</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>PQRS Pendiente + En gestión</td><td>28 (56%)</td><td><span class="badge red">Crítico</span></td></tr>
+          <tr><td>T. Respuesta &gt; 40h promedio</td><td>46.3h</td><td><span class="badge orange">Atención</span></td></tr>
+          <tr><td>Calificación PQRS &lt; 3</td><td>2.90 / 5</td><td><span class="badge orange">Atención</span></td></tr>
+          <tr><td>Nivel "Muy insatisfecho"</td><td>8 (16%)</td><td><span class="badge red">Crítico</span></td></tr>
+          <tr><td>NPS por debajo del umbral 5</td><td>4.74 / 10</td><td><span class="badge orange">Atención</span></td></tr>
+          <tr><td>Reclamos (tipo más frecuente)</td><td>13 (26%)</td><td><span class="badge red">Crítico</span></td></tr>
+          <tr><td>SLA cumplido 100%</td><td>50 / 50</td><td><span class="badge green">Óptimo</span></td></tr>
+          <tr><td>Fidelización de clientes</td><td>76%</td><td><span class="badge green">Bueno</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:#107C10"></span>✅ Recomendaciones Estratégicas</h3>
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Recomendación</th><th>Prioridad</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Reducir PQRS sin resolver: escalar automáticamente tras 48h</td><td><span class="badge red">Alta</span></td></tr>
+          <tr><td>2</td><td>Plan de mejora para reducir reclamos de Garantía y Soporte técnico</td><td><span class="badge red">Alta</span></td></tr>
+          <tr><td>3</td><td>Capacitar agentes con menor calificación (mejorar CSAT)</td><td><span class="badge orange">Media</span></td></tr>
+          <tr><td>4</td><td>Fortalecer canal Chat en línea (mayor volumen de interacciones)</td><td><span class="badge orange">Media</span></td></tr>
+          <tr><td>5</td><td>Programa de fidelización para clientes "Muy insatisfechos"</td><td><span class="badge red">Alta</span></td></tr>
+          <tr><td>6</td><td>Mejorar NPS: encuestas post-resolución con incentivos</td><td><span class="badge orange">Media</span></td></tr>
+          <tr><td>7</td><td>Mantener cumplimiento SLA 100% como estándar mínimo</td><td><span class="badge green">Mantener</span></td></tr>
+          <tr><td>8</td><td>Redistribuir carga entre agentes (Monica Triana con mayor volumen)</td><td><span class="badge blue">Revisión</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ SCRIPTS ════════════════════ -->
+<script>
+// ── Palettes ──
+const BLUE   = ['#0078D4','#00B0F0','#006CBE','#00B8D9','#00A4B4','#0095E8'];
+const MULTI  = ['#0078D4','#D83B01','#107C10','#FFB900','#8764B8','#008272','#E3008C','#004E8C'];
+const STATUS = {'Resuelto':'#107C10','En gestión':'#FFB900','Escalado':'#D83B01','Cerrado':'#0078D4','Pendiente':'#A19F9D'};
+const SATISF = {'Muy satisfecho':'#107C10','Satisfecho':'#00B050','Regular':'#FFB900','Insatisfecho':'#D83B01','Muy insatisfecho':'#A4262C'};
+
+function makeChart(id, type, labels, data, opts={}) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  return new Chart(ctx, {
+    type,
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: opts.colors || MULTI.slice(0, labels.length),
+        borderColor: type === 'line' ? (opts.colors ? opts.colors[0] : '#0078D4') : 'transparent',
+        borderWidth: type === 'bar' ? 0 : 2,
+        tension: 0.4,
+        fill: false,
+        borderRadius: type === 'bar' ? 4 : 0,
+        ...( opts.extra || {} )
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: opts.legend !== false, position: opts.legendPos || 'bottom',
+          labels: { font: { size: 11 }, padding: 12, boxWidth: 12 } },
+        tooltip: { callbacks: {
+          label: ctx => {
+            const v = ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed;
+            return ` ${ctx.label || ''}: ${v}${opts.suffix||''}`;
+          }
+        }}
+      },
+      scales: type === 'bar' ? {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: '#E1DFDD' }, ticks: { font: { size: 11 } }, beginAtZero: true }
+      } : {},
+      ...( opts.scaleOpts || {} )
+    }
+  });
+}
+
+function makeMultiBar(id, labels, datasets) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  return new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, boxWidth: 12 } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: '#E1DFDD' }, ticks: { font: { size: 11 } }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════
+// PÁGINA 1 — PQRS
+// ══════════════════════════════════
+makeChart('chartTipoPQRS', 'doughnut',
+  ['Reclamo','Queja','Felicitación','Petición','Sugerencia'],
+  [13, 11, 10, 8, 8],
+  { colors: ['#D83B01','#FFB900','#107C10','#0078D4','#8764B8'], legend: true }
+);
+
+makeChart('chartEstadoPQRS', 'bar',
+  ['En gestión','Pendiente','Cerrado','Resuelto','Escalado'],
+  [14, 14, 8, 7, 7],
+  { colors: Object.values(STATUS), legend: false }
+);
+
+makeChart('chartCanalPQRS', 'bar',
+  ['Correo','WhatsApp','Telefónico','Presencial','App móvil','Chat'],
+  [12, 10, 9, 8, 6, 5],
+  { colors: BLUE, legend: false }
+);
+
+makeChart('chartPrioridadPQRS', 'doughnut',
+  ['Alta','Crítica','Baja','Media'],
+  [15, 14, 13, 8],
+  { colors: ['#D83B01','#A4262C','#107C10','#FFB900'], legend: true }
+);
+
+makeChart('chartCategoriaPQRS', 'bar',
+  ['Garantía','Soporte Téc.','At. Cliente','Facturación','Prod. Defect.','Info Servicio','Demora Entrega','Cambio/Dev.'],
+  [12, 11, 11, 6, 5, 1, 3, 1],
+  { colors: MULTI, legend: false,
+    scaleOpts: { x: { ticks: { font: { size: 9 } } } } }
+);
+
+makeChart('chartCiudadPQRS', 'doughnut',
+  ['Pereira','Cartagena','Bogotá','Bucaramanga','Cali','Manizales','Medellín','Barranquilla'],
+  [13, 8, 7, 6, 4, 4, 5, 3],
+  { colors: MULTI, legend: true }
+);
+
+makeChart('chartAgentePQRS', 'bar',
+  ['M. Triana','D. Suárez','F. Garzón','A. Salcedo','L. Méndez','C. Ríos','R. Mesa','P. Vega'],
+  [10, 9, 7, 6, 6, 5, 4, 3],
+  { colors: ['#0078D4'], legend: false,
+    extra: { backgroundColor: '#0078D4' } }
+);
+
+// ══════════════════════════════════
+// PÁGINA 2 — SATISFACCIÓN
+// ══════════════════════════════════
+makeChart('chartNivelSat', 'bar',
+  ['Satisfecho','Muy satisfecho','Insatisfecho','Muy insatisfecho','Regular'],
+  [17, 10, 9, 8, 6],
+  { colors: Object.values(SATISF), legend: false }
+);
+
+makeChart('chartResolvio', 'doughnut',
+  ['Sí resolvió','No resolvió'],
+  [35, 15],
+  { colors: ['#107C10','#D83B01'], legend: true }
+);
+
+makeChart('chartCanalSat', 'bar',
+  ['Presencial','Chat en línea','Telefónico','WhatsApp','Correo','App móvil'],
+  [11, 10, 9, 7, 7, 6],
+  { colors: BLUE, legend: false }
+);
+
+makeChart('chartVolveria', 'doughnut',
+  ['Sí volvería','No volvería'],
+  [38, 12],
+  { colors: ['#0078D4','#D83B01'], legend: true }
+);
+
+// ══════════════════════════════════
+// PÁGINA 3 — CANALES Y TIEMPOS
+// ══════════════════════════════════
+makeChart('chartCanalInt', 'bar',
+  ['Chat en línea','Telefónico','WhatsApp','Correo','App móvil','Presencial'],
+  [12, 10, 9, 8, 6, 5],
+  { colors: BLUE, legend: false }
+);
+
+makeChart('chartResultado', 'doughnut',
+  ['Cierre satisf.','Info suminist.','Escalado área','Req. seguim.','Solucionado'],
+  [13, 13, 9, 8, 7],
+  { colors: ['#107C10','#0078D4','#D83B01','#FFB900','#00B0F0'], legend: true }
+);
+
+makeChart('chartMotivo', 'bar',
+  ['Info producto','Consulta gral','Reclamo','Cambio datos','Seguim. PQRS','Soporte téc.','Cancelación','Pago'],
+  [10, 8, 8, 7, 6, 4, 4, 3],
+  { colors: MULTI, legend: false,
+    scaleOpts: { x: { ticks: { font: { size: 10 } } } } }
+);
+
+makeMultiBar('chartTiempos',
+  ['Chat en línea','Telefónico','WhatsApp','Correo','App móvil','Presencial'],
+  [
+    { label: 'T. Espera (min)',   data: [12,18,14,20,11,15], backgroundColor: '#00B0F0', borderRadius: 4 },
+    { label: 'T. Atención (min)', data: [22,28,26,30,23,27], backgroundColor: '#0078D4', borderRadius: 4 },
+  ]
+);
+
+// ══════════════════════════════════
+// PÁGINA 4 — RESUMEN
+// ══════════════════════════════════
+makeChart('chartResumenTipo', 'doughnut',
+  ['Reclamo','Queja','Felicitación','Petición','Sugerencia'],
+  [13,11,10,8,8],
+  { colors: ['#D83B01','#FFB900','#107C10','#0078D4','#8764B8'] }
+);
+
+makeChart('chartResumenSat', 'doughnut',
+  ['Satisfecho','Muy satisfecho','Regular','Insatisfecho','Muy insatisfecho'],
+  [17,10,6,9,8],
+  { colors: Object.values(SATISF) }
+);
+
+makeChart('chartResumenCanal', 'bar',
+  ['Chat','Correo','Telefón.','WhatsApp','App móvil','Presencial'],
+  [12,8,10,9,6,5],
+  { colors: BLUE, legend: false }
+);
+
+// ══════════════════════════════════
+// TAB NAVIGATION
+// ══════════════════════════════════
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
